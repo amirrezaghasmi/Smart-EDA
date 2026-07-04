@@ -12,4 +12,4 @@ A smart, all-in-one Python toolkit for automating and enhancing Exploratory Data
 ## 📦 Installation
 1. Clone the repository:
    ```bash
-   git clone [https://github.com/YOUR_USERNAME/Smart-EDA.git](https://github.com/amirrezaghasmi/Smart-EDA.git)
+   git clone [https://github.com/amirrezaghasmi/Smart-EDA.git](https://github.com/amirrezaghasmi235/Smart-EDA.git)

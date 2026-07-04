@@ -67,15 +67,32 @@ def iqr_outliers(df, column):
     outlier = df[(df[column] < lower_bound) | (df[column] > upper_bound)]
     return outlier.reset_index(drop=True)
 
-def detected_outlier_with_zscore(df):
-    """شناسایی داده‌های پرت با روش Z-Score (بیشتر از 3 انحراف معیار)"""
-    df_numeric = df.select_dtypes(include='number')
-    df_imputed = df_numeric.fillna(df_numeric.median()) 
+def detect_outliers_zscore(df, column_name=None, threshold=3):
+    """
+    شناسایی داده‌های پرت با روش Z-Score
+    - اگر نام ستون (column_name) مشخص شود، فقط روی همان ستون بررسی می‌شود.
+    - اگر نام ستون مشخص نشود، روی تمام ستون‌های عددی بررسی می‌شود.
+    """
+    # 1. مشخص کردن اینکه روی چه ستون‌هایی باید کار کنیم
+    if column_name:
+        if column_name not in df.columns:
+            raise ValueError(f"ستون '{column_name}' در دیتافریم وجود ندارد!")
+        df_target = df[[column_name]] # بررسی فقط یک ستون
+    else:
+        df_target = df.select_dtypes(include='number') # بررسی کل ستون‌های عددی
+        
+    # 2. مدیریت داده‌های از دست رفته (Missing Values) با میانه
+    df_imputed = df_target.fillna(df_target.median())
     
-    zscore = np.abs(stats.zscore(df_imputed))
-    outliers = np.where(zscore > 3)[0]
+    # 3. محاسبه Z-Score برای مقادیر
+    zscores = np.abs(stats.zscore(df_imputed))
     
-    return pd.DataFrame(np.array(df_numeric)[outliers], columns=df_numeric.columns).drop_duplicates().reset_index(drop=True)
+    # 4. پیدا کردن سطرهایی که در آن‌ها (حداقل در یک ستون) مقدار Z-score از آستانه بیشتر است
+    # any(axis=1) یعنی اگر در هر کدام از ستون‌های یک سطر، داده‌ای بزرگتر از 3 بود، آن سطر را علامت بزن
+    outliers_mask = (zscores > threshold).any(axis=1)
+    
+    # 5. برگرداندن سطرهای پرت از دیتافریم *اصلی* (برای اینکه ستون‌های متنی و تاریخ هم حفظ شوند)
+    return df[outliers_mask].reset_index(drop=True)
 
 def detect_multivariate_outliers(df, contamination=0.05):
     """
